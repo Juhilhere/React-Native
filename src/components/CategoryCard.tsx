@@ -20,6 +20,7 @@ export default function CategoryCard({ category, onPress }: CategoryCardProps) {
           source={{ uri: category.image }}
           style={styles.image}
           resizeMode="cover"
+          accessibilityLabel={category.name}
         />
       </View>
       <Text style={styles.name} numberOfLines={2}>

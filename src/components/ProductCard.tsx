@@ -18,6 +18,7 @@ export default function ProductCard({ product }: ProductCardProps) {
           source={{ uri: product.image }}
           style={styles.image}
           resizeMode="cover"
+          accessibilityLabel={product.name}
         />
       </View>
 

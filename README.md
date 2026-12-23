@@ -74,6 +74,14 @@ npx expo start
 
 Never commit `.env` or service-role keys.
 
+## Cart State & Derived Totals (Assignments 11–15)
+
+- `CartContext` ([src/context/CartContext.tsx](src/context/CartContext.tsx)) wraps the root `Stack` in [src/app/_layout.tsx](src/app/_layout.tsx) so `HomeScreen`, `CategoryScreen`, `FloatingCartBar`, and `CartScreen` share one source of truth.
+- Each `CartItem` stores `{ product: Product, count: number }`, keeping packaging description (`product.quantity`, e.g. `500 ml`) separate from selected cart units (`item.count`).
+- `totalItems` and `totalAmount` are derived on render using `reduce` rather than duplicate `useState`.
+- Actions (`addToCart`, `decrementQuantity`, `removeFromCart`, `clearCart`, `getProductCount`) use functional immutable updates and filter out zero-count items.
+- Cart state is stored in memory only, so a cold app restart resets the cart.
+
 ## Database Schema & Security (Assignments 6–8)
 
 - `public.category` (`id`, `name`, `image`, `created_at`) has a one-to-many relationship with `public.products` (`id`, `name`, `image`, `quantity`, `price`, `category_id`, `created_at`).
