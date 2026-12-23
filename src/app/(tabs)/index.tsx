@@ -13,11 +13,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 
 import CategoryCard from '@/components/CategoryCard';
+import FloatingCartBar from '@/components/FloatingCartBar';
+import { useCart } from '@/context/CartContext';
 import type { Category } from '@/types/category';
 import { supabase } from '../../../utils/supabase';
 
 export default function HomeScreen() {
   const router = useRouter();
+  const { totalItems } = useCart();
   const [searchQuery, setSearchQuery] = useState('');
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
@@ -130,7 +133,10 @@ export default function HomeScreen() {
 
       <ScrollView
         style={styles.scrollView}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          totalItems > 0 && styles.scrollContentWithBar,
+        ]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
@@ -170,6 +176,8 @@ export default function HomeScreen() {
           )}
         </View>
       </ScrollView>
+
+      <FloatingCartBar />
     </SafeAreaView>
   );
 }
@@ -290,6 +298,9 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingBottom: 32,
+  },
+  scrollContentWithBar: {
+    paddingBottom: 96,
   },
   categorySection: {
     paddingHorizontal: 16,

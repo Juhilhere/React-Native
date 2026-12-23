@@ -10,7 +10,9 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import FloatingCartBar from '@/components/FloatingCartBar';
 import ProductCard from '@/components/ProductCard';
+import { useCart } from '@/context/CartContext';
 import type { Category } from '@/types/category';
 import type { Product } from '@/types/product';
 import { supabase } from '../../../utils/supabase';
@@ -18,6 +20,7 @@ import { supabase } from '../../../utils/supabase';
 export default function CategoryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const { totalItems } = useCart();
 
   const [category, setCategory] = useState<Category | undefined>();
   const [categoryProducts, setCategoryProducts] = useState<Product[]>([]);
@@ -110,7 +113,10 @@ export default function CategoryScreen() {
           keyExtractor={(item) => item.key}
           numColumns={2}
           columnWrapperStyle={styles.row}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[
+            styles.listContent,
+            totalItems > 0 && styles.listContentWithBar,
+          ]}
           showsVerticalScrollIndicator={false}
           ListHeaderComponent={
             <View style={styles.header}>
@@ -145,6 +151,8 @@ export default function CategoryScreen() {
           </Pressable>
         </View>
       )}
+
+      <FloatingCartBar />
     </SafeAreaView>
   );
 }
@@ -159,6 +167,9 @@ const styles = StyleSheet.create({
     paddingTop: 18,
     paddingBottom: 28,
     flexGrow: 1,
+  },
+  listContentWithBar: {
+    paddingBottom: 96,
   },
   header: {
     marginBottom: 16,
