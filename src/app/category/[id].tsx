@@ -1,5 +1,5 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import ProductCard from '@/components/ProductCard';
@@ -24,20 +24,35 @@ export default function CategoryScreen() {
       <Stack.Screen options={{ title: category?.name ?? 'Category' }} />
 
       {category ? (
-        <ScrollView contentContainerStyle={styles.scrollContent}>
-          <Text style={styles.title}>{category.name}</Text>
-          <Text style={styles.count}>
-            {categoryProducts.length} products available
-          </Text>
-
-          <View style={styles.grid}>
-            {categoryProducts.map((product) => (
-              <View key={product.id} style={styles.cardWrapper}>
-                <ProductCard product={product} onAdd={handleAdd} />
-              </View>
-            ))}
-          </View>
-        </ScrollView>
+        <FlatList
+          data={categoryProducts}
+          keyExtractor={(item) => item.id}
+          numColumns={2}
+          columnWrapperStyle={styles.row}
+          contentContainerStyle={styles.listContent}
+          showsVerticalScrollIndicator={false}
+          ListHeaderComponent={
+            <View style={styles.header}>
+              <Text style={styles.title}>{category.name}</Text>
+              <Text style={styles.count}>
+                {categoryProducts.length} products available
+              </Text>
+            </View>
+          }
+          renderItem={({ item }) => (
+            <View style={styles.productWrapper}>
+              <ProductCard product={item} onAdd={handleAdd} />
+            </View>
+          )}
+          ListEmptyComponent={
+            <View style={styles.emptyBox}>
+              <Text style={styles.emptyTitle}>No products yet</Text>
+              <Text style={styles.emptyText}>
+                This category currently has no products listed.
+              </Text>
+            </View>
+          }
+        />
       ) : (
         <View style={styles.notFound}>
           <Text style={styles.title}>Category not found</Text>
@@ -58,9 +73,14 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#F8FAFC',
   },
-  scrollContent: {
-    padding: 16,
+  listContent: {
+    paddingHorizontal: 16,
+    paddingTop: 18,
     paddingBottom: 28,
+    flexGrow: 1,
+  },
+  header: {
+    marginBottom: 16,
   },
   title: {
     fontSize: 22,
@@ -71,15 +91,33 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: '#64748B',
     marginTop: 4,
-    marginBottom: 16,
   },
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+  row: {
     gap: 12,
+    marginBottom: 12,
   },
-  cardWrapper: {
-    width: '48%',
+  productWrapper: {
+    flex: 1,
+  },
+  emptyBox: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    padding: 24,
+    alignItems: 'center',
+    marginTop: 20,
+  },
+  emptyTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#0F172A',
+  },
+  emptyText: {
+    fontSize: 14,
+    color: '#64748B',
+    marginTop: 6,
+    textAlign: 'center',
   },
   notFound: {
     flex: 1,
