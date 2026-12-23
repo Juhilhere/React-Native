@@ -1,13 +1,16 @@
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { useCart } from '@/context/CartContext';
 import type { Product } from '@/types/product';
 
 type ProductCardProps = {
   product: Product;
-  onAdd: (product: Product) => void;
 };
 
-export default function ProductCard({ product, onAdd }: ProductCardProps) {
+export default function ProductCard({ product }: ProductCardProps) {
+  const { addToCart, getProductCount } = useCart();
+  const count = getProductCount(product.id);
+
   return (
     <View style={styles.card}>
       <View style={styles.imageBox}>
@@ -25,8 +28,15 @@ export default function ProductCard({ product, onAdd }: ProductCardProps) {
 
       <View style={styles.bottomRow}>
         <Text style={styles.price}>₹{product.price}</Text>
-        <Pressable style={styles.addButton} onPress={() => onAdd(product)}>
-          <Text style={styles.addText}>ADD</Text>
+        <Pressable
+          style={styles.addButton}
+          onPress={() => addToCart(product)}
+          accessibilityRole="button"
+          accessibilityLabel={`Add ${product.name}`}
+        >
+          <Text style={styles.addText}>
+            {count > 0 ? `ADD (${count})` : 'ADD'}
+          </Text>
         </Pressable>
       </View>
     </View>
@@ -82,7 +92,7 @@ const styles = StyleSheet.create({
     borderColor: '#0F766E',
     backgroundColor: '#ECFDF5',
     borderRadius: 8,
-    paddingHorizontal: 12,
+    paddingHorizontal: 10,
     paddingVertical: 5,
   },
   addText: {

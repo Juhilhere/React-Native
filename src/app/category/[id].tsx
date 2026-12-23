@@ -2,7 +2,6 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Pressable,
   StyleSheet,
@@ -81,10 +80,6 @@ export default function CategoryScreen() {
     };
   }, [id]);
 
-  const handleAdd = (product: Product) => {
-    Alert.alert('Coming soon', `Cart for ${product.name} is coming soon!`);
-  };
-
   // Pad odd counts with a layout-only empty cell
   const gridItems: { key: string; product: Product | null }[] =
     categoryProducts.map((product) => ({
@@ -127,9 +122,7 @@ export default function CategoryScreen() {
           }
           renderItem={({ item }) => (
             <View style={styles.productWrapper}>
-              {item.product && (
-                <ProductCard product={item.product} onAdd={handleAdd} />
-              )}
+              {item.product && <ProductCard product={item.product} />}
             </View>
           )}
           ListEmptyComponent={
