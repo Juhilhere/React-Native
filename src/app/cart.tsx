@@ -3,6 +3,7 @@ import {
   Alert,
   FlatList,
   Image,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -27,6 +28,13 @@ export default function CartScreen() {
   const itemLabel = totalItems === 1 ? 'item' : 'items';
 
   const handleClearCart = () => {
+    if (Platform.OS === 'web') {
+      if (window.confirm('Remove all items from your cart?')) {
+        clearCart();
+      }
+      return;
+    }
+
     Alert.alert('Clear Cart', 'Remove all items from your cart?', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Clear', style: 'destructive', onPress: clearCart },
