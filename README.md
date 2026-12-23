@@ -69,8 +69,9 @@ npm install
 npx expo start
 ```
 
-## Database Schema (Assignment 6)
+## Database Schema & Security (Assignments 6–8)
 
 - `public.category` (`id`, `name`, `image`, `created_at`) has a one-to-many relationship with `public.products` (`id`, `name`, `image`, `quantity`, `price`, `category_id`, `created_at`).
 - `products.category_id` references `category.id` with `on delete restrict`, and `price >= 0` is enforced at the database level.
 - Row Level Security (RLS) is enabled on both tables in [database/schema.sql](database/schema.sql).
+- **Security Model ([database/permissions.sql](database/permissions.sql)):** Data API exposure controls whether a schema/table is reachable via REST; table grants restrict `anon` and `authenticated` roles to `SELECT` only (no `INSERT`/`UPDATE`/`DELETE`); RLS policies control which rows those roles can read. Only the public publishable key belongs in the mobile client—never a service-role key or database password.
