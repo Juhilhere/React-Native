@@ -29,12 +29,13 @@ export default function CategoryScreen() {
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    setError('');
-    setCategory(undefined);
-    setCategoryProducts([]);
 
     async function load() {
+      setLoading(true);
+      setError('');
+      setCategory(undefined);
+      setCategoryProducts([]);
+
       if (!supabase) {
         setError('Supabase is not configured. Check your .env file.');
         setLoading(false);
