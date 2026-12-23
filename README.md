@@ -68,3 +68,9 @@ export type Product = {
 npm install
 npx expo start
 ```
+
+## Database Schema (Assignment 6)
+
+- `public.category` (`id`, `name`, `image`, `created_at`) has a one-to-many relationship with `public.products` (`id`, `name`, `image`, `quantity`, `price`, `category_id`, `created_at`).
+- `products.category_id` references `category.id` with `on delete restrict`, and `price >= 0` is enforced at the database level.
+- Row Level Security (RLS) is enabled on both tables in [database/schema.sql](database/schema.sql).
