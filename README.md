@@ -62,12 +62,17 @@ export type Product = {
 4. Visit `/category/999` and verify `"Category not found"` renders with a working Back button.
 5. Switch between Home and Explore tabs and return to Home.
 
-## Getting Started
+## Environment Setup
+
+Copy `.env.example` to `.env` and add your Supabase project URL and publishable key:
 
 ```bash
+cp .env.example .env
 npm install
 npx expo start
 ```
+
+Never commit `.env` or service-role keys.
 
 ## Database Schema & Security (Assignments 6–8)
 

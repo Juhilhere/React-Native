@@ -1,32 +1,118 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import ProductCard from '@/components/ProductCard';
-import { categories } from '@/data/categories';
-import { products, type Product } from '@/data/products';
+import type { Category } from '@/types/category';
+import type { Product } from '@/types/product';
+import { supabase } from '../../../utils/supabase';
 
 export default function CategoryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
 
-  const category = categories.find((item) => item.id === id);
-  const categoryProducts = products.filter(
-    (product) => product.categoryId === id
-  );
+  const [category, setCategory] = useState<Category | undefined>();
+  const [categoryProducts, setCategoryProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError('');
+    setCategory(undefined);
+    setCategoryProducts([]);
+
+    async function load() {
+      if (!supabase) {
+        setError('Supabase is not configured. Check your .env file.');
+        setLoading(false);
+        return;
+      }
+
+      const [categoryResult, productResult] = await Promise.all([
+        supabase
+          .from('category')
+          .select('id,name,image')
+          .eq('id', id)
+          .maybeSingle(),
+        supabase
+          .from('products')
+          .select('id,name,image,category_id,quantity,price')
+          .eq('category_id', id)
+          .order('id'),
+      ]);
+
+      if (!active) return;
+
+      if (categoryResult.error) {
+        setError(categoryResult.error.message);
+      } else if (productResult.error) {
+        setError(productResult.error.message);
+      } else {
+        const row = categoryResult.data;
+        setCategory(row ? { ...row, id: String(row.id) } : undefined);
+        setCategoryProducts(
+          (productResult.data ?? []).map((item) => ({
+            ...item,
+            id: String(item.id),
+            category_id: String(item.category_id),
+            price: Number(item.price),
+          }))
+        );
+      }
+
+      setLoading(false);
+    }
+
+    void load();
+
+    return () => {
+      active = false;
+    };
+  }, [id]);
 
   const handleAdd = (product: Product) => {
     Alert.alert('Coming soon', `Cart for ${product.name} is coming soon!`);
   };
 
+  // Pad odd counts with a layout-only empty cell
+  const gridItems: { key: string; product: Product | null }[] =
+    categoryProducts.map((product) => ({
+      key: `product-${product.id}`,
+      product,
+    }));
+
+  if (gridItems.length > 0 && gridItems.length % 2 !== 0) {
+    gridItems.push({ key: 'empty-cell', product: null });
+  }
+
   return (
     <SafeAreaView style={styles.container} edges={['bottom', 'left', 'right']}>
       <Stack.Screen options={{ title: category?.name ?? 'Category' }} />
 
-      {category ? (
+      {loading ? (
+        <View style={styles.centered}>
+          <ActivityIndicator size="small" color="#0F766E" />
+          <Text style={styles.stateText}>Loading products...</Text>
+        </View>
+      ) : error ? (
+        <View style={styles.centered}>
+          <Text style={styles.errorText}>{error}</Text>
+        </View>
+      ) : category ? (
         <FlatList
-          data={categoryProducts}
-          keyExtractor={(item) => item.id}
+          data={gridItems}
+          keyExtractor={(item) => item.key}
           numColumns={2}
           columnWrapperStyle={styles.row}
           contentContainerStyle={styles.listContent}
@@ -41,7 +127,9 @@ export default function CategoryScreen() {
           }
           renderItem={({ item }) => (
             <View style={styles.productWrapper}>
-              <ProductCard product={item} onAdd={handleAdd} />
+              {item.product && (
+                <ProductCard product={item.product} onAdd={handleAdd} />
+              )}
             </View>
           )}
           ListEmptyComponent={
@@ -54,7 +142,7 @@ export default function CategoryScreen() {
           }
         />
       ) : (
-        <View style={styles.notFound}>
+        <View style={styles.centered}>
           <Text style={styles.title}>Category not found</Text>
           <Text style={styles.subtitle}>
             No category found for ID: {id ?? 'unknown'}
@@ -98,6 +186,7 @@ const styles = StyleSheet.create({
   },
   productWrapper: {
     flex: 1,
+    minWidth: 0,
   },
   emptyBox: {
     backgroundColor: '#FFFFFF',
@@ -119,20 +208,30 @@ const styles = StyleSheet.create({
     marginTop: 6,
     textAlign: 'center',
   },
-  notFound: {
+  centered: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 24,
+    gap: 8,
+  },
+  stateText: {
+    fontSize: 14,
+    color: '#64748B',
+  },
+  errorText: {
+    fontSize: 14,
+    color: '#DC2626',
+    textAlign: 'center',
   },
   subtitle: {
     fontSize: 14,
     color: '#64748B',
-    marginTop: 8,
+    marginTop: 4,
     textAlign: 'center',
   },
   backButton: {
-    marginTop: 18,
+    marginTop: 14,
     backgroundColor: '#0F766E',
     paddingHorizontal: 18,
     paddingVertical: 10,
