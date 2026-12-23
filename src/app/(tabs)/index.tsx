@@ -81,9 +81,14 @@ export default function HomeScreen() {
             <Text style={styles.tagline}>Ready for your next class</Text>
           </View>
 
-          <View style={styles.badge}>
+          <Pressable
+            style={styles.badge}
+            onPress={() => router.push('/signup')}
+            accessibilityRole="button"
+            accessibilityLabel="Open account"
+          >
             <Text style={styles.badgeText}>🎓</Text>
-          </View>
+          </Pressable>
         </View>
 
         <View style={styles.locationRow}>
