@@ -1,23 +1,31 @@
 # CampusStore
 
-A mobile campus-essentials browsing app built with React Native, Expo Router, and TypeScript (Assignments 1–5).
+A mobile campus-essentials browsing, cart, and authentication app built with React Native, Expo Router, TypeScript, and Supabase (Assignments 1–20).
 
-## Navigation Flow
+## Navigation & State Architecture
 
 ```text
-Root Stack (src/app/_layout.tsx)
-├── (tabs)
-│   ├── Home (src/app/(tabs)/index.tsx) -> CategoryCard -> router.push('/category/[id]')
-│   └── Explore (src/app/(tabs)/explore.tsx)
-└── category/[id] (src/app/category/[id].tsx)
-    ├── Valid category -> 2-column FlatList of ProductCard items
-    ├── Valid empty category -> ListEmptyComponent
-    └── Invalid category ID -> Category not found + Back to Home
+CartProvider (src/app/_layout.tsx) + AppState token refresh
+└── Root Stack
+    ├── (tabs)
+    │   ├── Home (src/app/(tabs)/index.tsx) -> Supabase category fetch + FloatingCartBar
+    │   └── Explore (src/app/(tabs)/explore.tsx)
+    ├── category/[id] (src/app/category/[id].tsx) -> Supabase category + products + FloatingCartBar
+    ├── cart (src/app/cart.tsx) -> FlatList cart rows, +/- / remove / clear
+    ├── signup (src/app/signup.tsx) -> Sign Up / Sign In via Supabase Auth
+    └── profile (src/app/profile.tsx) -> Protected session/user check + local Sign Out
 ```
 
 ## Folder Tree
 
 ```text
+database/
+  schema.sql
+  seed.sql
+  queries.sql
+  permissions.sql
+utils/
+  supabase.ts
 src/
   app/
     _layout.tsx
@@ -27,64 +35,53 @@ src/
       explore.tsx
     category/
       [id].tsx
+    cart.tsx
+    signup.tsx
+    profile.tsx
   components/
     CategoryCard.tsx
     ProductCard.tsx
-  data/
-    categories.ts
-    products.ts
+    FloatingCartBar.tsx
+  context/
+    CartContext.tsx
+  types/
+    category.ts
+    product.ts
+    cart.ts
 ```
 
-## TypeScript Models
+## Database Schema & Security
 
-```ts
-export type Category = {
-  id: string;
-  name: string;
-  image: string;
-};
+- `public.category` (`id`, `name`, `image`, `created_at`) has a one-to-many relationship with `public.products` (`id`, `name`, `image`, `quantity`, `price`, `category_id`, `created_at`).
+- `products.category_id` references `category.id` (`on delete restrict`), and `price >= 0` is enforced at the database level.
+- RLS is enabled on both tables; `anon` and `authenticated` roles have `SELECT` only (no `INSERT`/`UPDATE`/`DELETE`).
+- Only `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_KEY` (publishable key) are used in the client.
 
-export type Product = {
-  id: string;
-  categoryId: string;
-  name: string;
-  price: number;
-  quantity: string;
-  image: string;
-};
-```
+## Session vs. Cart Persistence & Limitations
 
-## Test Scenarios
-
-1. Type in the Home search bar and verify `"Searching for: ..."` and the clear (`✕`) button.
-2. Tap any category card and verify the Stack title and matching products in a 2-column `FlatList`.
-3. Tap `ADD` on a product and verify the product-specific `"Coming soon"` alert.
-4. Visit `/category/999` and verify `"Category not found"` renders with a working Back button.
-5. Switch between Home and Explore tabs and return to Home.
+- **Cart State:** Stored in React Context memory only (`totalItems` and `totalAmount` derived via `reduce`). A cold restart resets the basket. Signing out also calls `clearCart()` so another user cannot see the previous basket.
+- **Auth Session:** Configured with `AsyncStorage` on native (`persistSession: true`, `autoRefreshToken: true`). This classroom setup is for development/learning and is not a complete production security hardening solution.
+- **Scope:** Browsing, shared cart, and authentication only—no checkout, orders, or payments.
 
 ## Environment Setup
 
-Copy `.env.example` to `.env` and add your Supabase project URL and publishable key:
-
 ```bash
 cp .env.example .env
+# Fill in EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_KEY
 npm install
 npx expo start
 ```
 
-Never commit `.env` or service-role keys.
+Run `database/schema.sql`, `database/seed.sql`, and `database/permissions.sql` in your Supabase SQL Editor.
 
-## Cart State & Derived Totals (Assignments 11–15)
+## Test Matrix
 
-- `CartContext` ([src/context/CartContext.tsx](src/context/CartContext.tsx)) wraps the root `Stack` in [src/app/_layout.tsx](src/app/_layout.tsx) so `HomeScreen`, `CategoryScreen`, `FloatingCartBar`, and `CartScreen` share one source of truth.
-- Each `CartItem` stores `{ product: Product, count: number }`, keeping packaging description (`product.quantity`, e.g. `500 ml`) separate from selected cart units (`item.count`).
-- `totalItems` and `totalAmount` are derived on render using `reduce` rather than duplicate `useState`.
-- Actions (`addToCart`, `decrementQuantity`, `removeFromCart`, `clearCart`, `getProductCount`) use functional immutable updates and filter out zero-count items.
-- Cart state is stored in memory only, so a cold app restart resets the cart.
-
-## Database Schema & Security (Assignments 6–8)
-
-- `public.category` (`id`, `name`, `image`, `created_at`) has a one-to-many relationship with `public.products` (`id`, `name`, `image`, `quantity`, `price`, `category_id`, `created_at`).
-- `products.category_id` references `category.id` with `on delete restrict`, and `price >= 0` is enforced at the database level.
-- Row Level Security (RLS) is enabled on both tables in [database/schema.sql](database/schema.sql).
-- **Security Model ([database/permissions.sql](database/permissions.sql)):** Data API exposure controls whether a schema/table is reachable via REST; table grants restrict `anon` and `authenticated` roles to `SELECT` only (no `INSERT`/`UPDATE`/`DELETE`); RLS policies control which rows those roles can read. Only the public publishable key belongs in the mobile client—never a service-role key or database password.
+| Scenario | Expected Outcome |
+| --- | --- |
+| Missing `.env` config | Home, Category, Signup, and Profile show a readable config error without crashing |
+| Guest browsing | Home and Category load live Supabase data; `ADD` and `+`/`−` update `FloatingCartBar` and `/cart` |
+| Invalid category ID | Displays `Category not found` with a Back button |
+| Odd product count | Layout-only empty cell keeps cards equal width; header count shows real product count |
+| Guest opens Profile | Redirects to `/signup` without flashing private data |
+| Sign up / Sign in | Creates/authenticates user; handles missing session (email confirmation) vs active session |
+| Sign out | Calls `signOut({ scope: 'local' })`, clears user + cart, redirects to `/signup` |
