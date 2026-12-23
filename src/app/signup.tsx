@@ -1,6 +1,7 @@
 import { Stack, useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
+  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -12,6 +13,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { supabase } from '../../utils/supabase';
+
 export default function SignupScreen() {
   const router = useRouter();
   const [isSignUp, setIsSignUp] = useState(true);
@@ -21,8 +24,10 @@ export default function SignupScreen() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
   const [statusMessage, setStatusMessage] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   const toggleMode = () => {
+    if (submitting) return;
     setIsSignUp((prev) => !prev);
     setPassword('');
     setConfirmPassword('');
@@ -30,7 +35,8 @@ export default function SignupScreen() {
     setStatusMessage('');
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
+    if (submitting) return;
     setError('');
     setStatusMessage('');
 
@@ -62,11 +68,62 @@ export default function SignupScreen() {
       return;
     }
 
-    setStatusMessage(
-      isSignUp
-        ? 'Form validated for sign up. Auth connection comes next.'
-        : 'Form validated for sign in. Auth connection comes next.'
-    );
+    if (!supabase) {
+      setError('Supabase is not configured. Check your .env file.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      if (isSignUp) {
+        const { data, error: authError } = await supabase.auth.signUp({
+          email: trimmedEmail,
+          password,
+          options: {
+            data: { full_name: trimmedName },
+          },
+        });
+
+        if (authError) {
+          setError(authError.message);
+          return;
+        }
+
+        setPassword('');
+        setConfirmPassword('');
+
+        if (data.session) {
+          router.replace('/');
+        } else {
+          setStatusMessage(
+            'Account created. Please check your email to confirm before signing in.'
+          );
+        }
+      } else {
+        const { data, error: authError } =
+          await supabase.auth.signInWithPassword({
+            email: trimmedEmail,
+            password,
+          });
+
+        if (authError) {
+          setError(authError.message);
+          return;
+        }
+
+        setPassword('');
+
+        if (data.session) {
+          router.replace('/');
+        } else {
+          setError('Could not start a session. Please try again.');
+        }
+      }
+    } catch {
+      setError('Network error. Please check your connection and try again.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -102,6 +159,7 @@ export default function SignupScreen() {
                 value={fullName}
                 onChangeText={setFullName}
                 autoCapitalize="words"
+                editable={!submitting}
                 accessibilityLabel="Full name"
               />
             </View>
@@ -118,6 +176,7 @@ export default function SignupScreen() {
               keyboardType="email-address"
               autoCapitalize="none"
               autoCorrect={false}
+              editable={!submitting}
               accessibilityLabel="Email address"
             />
           </View>
@@ -132,6 +191,7 @@ export default function SignupScreen() {
               onChangeText={setPassword}
               secureTextEntry
               autoCapitalize="none"
+              editable={!submitting}
               accessibilityLabel="Password"
             />
           </View>
@@ -147,6 +207,7 @@ export default function SignupScreen() {
                 onChangeText={setConfirmPassword}
                 secureTextEntry
                 autoCapitalize="none"
+                editable={!submitting}
                 accessibilityLabel="Confirm password"
               />
             </View>
@@ -163,19 +224,28 @@ export default function SignupScreen() {
           ) : null}
 
           <Pressable
-            style={styles.submitButton}
+            style={[
+              styles.submitButton,
+              submitting && styles.submitButtonDisabled,
+            ]}
             onPress={handleSubmit}
+            disabled={submitting}
             accessibilityRole="button"
             accessibilityLabel={isSignUp ? 'Sign Up' : 'Sign In'}
           >
-            <Text style={styles.submitText}>
-              {isSignUp ? 'Sign Up' : 'Sign In'}
-            </Text>
+            {submitting ? (
+              <ActivityIndicator size="small" color="#FFFFFF" />
+            ) : (
+              <Text style={styles.submitText}>
+                {isSignUp ? 'Sign Up' : 'Sign In'}
+              </Text>
+            )}
           </Pressable>
 
           <Pressable
             style={styles.switchButton}
             onPress={toggleMode}
+            disabled={submitting}
             accessibilityRole="button"
           >
             <Text style={styles.switchText}>
@@ -188,6 +258,7 @@ export default function SignupScreen() {
           <Pressable
             style={styles.backButton}
             onPress={() => router.back()}
+            disabled={submitting}
             accessibilityRole="button"
           >
             <Text style={styles.backText}>Back</Text>
@@ -258,6 +329,9 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     alignItems: 'center',
     marginTop: 4,
+  },
+  submitButtonDisabled: {
+    opacity: 0.7,
   },
   submitText: {
     color: '#FFFFFF',
