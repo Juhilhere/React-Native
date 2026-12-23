@@ -257,7 +257,13 @@ export default function SignupScreen() {
 
           <Pressable
             style={styles.backButton}
-            onPress={() => router.back()}
+            onPress={() => {
+              if (router.canGoBack()) {
+                router.back();
+              } else {
+                router.replace('/');
+              }
+            }}
             disabled={submitting}
             accessibilityRole="button"
           >
